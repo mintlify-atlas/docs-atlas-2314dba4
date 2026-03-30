@@ -1,0 +1,65 @@
+---
+title: "Quantization"
+description: "Reduce model memory usage and speed up inference by converting model weights to lower bit widths."
+keywords: ["quantization", "activation quantization", "mxfp8", "nvfp4", "QQLinear", "CUDA", "MLX"]
+---
+
+Quantization converts a model's weights from full-precision floating point (e.g. `float32` or `bfloat16`) to lower bit widths such as 4-bit or 8-bit integers. This reduces memory usage and increases inference throughput, often with minimal impact on output quality.
+
+MLX-VLM supports two types of quantization:
+
+- **Weight quantization** — applied at conversion time, stored in the model weights on disk.
+- **Activation quantization** — applied at inference time, required for certain quantized models running on NVIDIA GPUs.
+
+## Activation quantization
+
+Activation quantization is required when running models that were quantized with `mxfp8` or `nvfp4` modes on NVIDIA GPUs via MLX CUDA. It converts `QuantizedLinear` layers to `QQLinear` layers, which quantize activations in addition to weights during the forward pass.
+
+<Info>
+  On Apple Silicon (Metal), models quantized with `mxfp8` or `nvfp4` run correctly without enabling activation quantization. This flag is only needed for NVIDIA GPUs with MLX CUDA.
+</Info>
+
+### Supported modes
+
+| Mode | Description |
+|------|-------------|
+| `mxfp8` | 8-bit MX floating point |
+| `nvfp4` | 4-bit NVIDIA floating point |
+
+### Using the CLI
+
+Pass the `-qa` or `--quantize-activations` flag to `mlx_vlm.generate`:
+
+```bash
+mlx_vlm.generate \
+  --model /path/to/mxfp8-model \
+  --prompt "Describe this image" \
+  --image /path/to/image.jpg \
+  -qa
+```
+
+### Using the Python API
+
+Pass `quantize_activations=True` to the `load` function:
+
+```python
+from mlx_vlm import load, generate
+
+model, processor = load(
+    "path/to/mxfp8-quantized-model",
+    quantize_activations=True
+)
+
+output = generate(model, processor, "Describe this image", image=["image.jpg"])
+print(output)
+```
+
+<Warning>
+  If you load a model quantized with `mxfp8` or `nvfp4` on an NVIDIA GPU without this flag, inference will fail. Layers quantized with other modes (e.g. standard `affine` 4-bit) do not support activation quantization and will raise an error if the flag is used.
+</Warning>
+
+## Weight quantization
+
+Weight quantization is applied when converting a Hugging Face model to MLX format. You control the bit width, group size, and quantization recipe at conversion time.
+
+See the [Model Conversion](/advanced/model-conversion) page for the full set of conversion options, including mixed-bit quantization recipes and per-component settings.

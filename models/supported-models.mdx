@@ -1,0 +1,176 @@
+---
+title: "Supported models"
+description: "All model architectures supported by MLX-VLM, grouped by family, with capability notes."
+keywords: ["models", "architectures", "VLM", "vision language", "multimodal", "mlx-community"]
+---
+
+MLX-VLM supports 50+ vision-language model architectures. Pre-quantized weights for most models are available on the [mlx-community](https://huggingface.co/mlx-community) Hugging Face organization and are downloaded automatically on first use — no manual conversion needed.
+
+<Note>
+  Models that require a custom processor or non-standard tokenizer are loaded automatically. A small number of models require `--trust-remote-code` on first download; see their individual sections in [model-specific guides](/models/model-specific-guides).
+</Note>
+
+## Qwen series
+
+Alibaba's Qwen visual models. Qwen2-VL and Qwen2.5-VL are among the most capable models in the library and support multi-image and video inputs.
+
+| Architecture | Notes |
+|---|---|
+| `qwen2_vl` | Multi-image and video support |
+| `qwen2_5_vl` | Multi-image and video support |
+| `qwen3_vl` | — |
+| `qwen3_vl_moe` | Mixture-of-Experts variant |
+| `qwen3_5` | Supports thinking/reasoning budget |
+| `qwen3_5_moe` | MoE variant, supports thinking budget |
+| `qwen3_omni_moe` | Omni MoE — image **and audio** support |
+
+<Tip>
+  Qwen3.5 and Qwen3.5-MoE support a configurable thinking budget. Pass `--enable-thinking` and `--thinking-budget <N>` to the CLI to limit tokens spent in the reasoning block.
+</Tip>
+
+## LLaVA family
+
+LLaVA-style models share a vision encoder + language model connector pattern.
+
+| Architecture | Notes |
+|---|---|
+| `llava` | Multi-image support |
+| `llava_next` | Single-image only |
+| `llava_bunny` | Remapped from `llava-qwen2` / `bunny-llama` |
+| `fastvlm` | Apple's FastVLM; remapped from `llava_qwen2` |
+
+## Meta Llama
+
+| Architecture | Notes |
+|---|---|
+| `mllama` | Llama-3.2-Vision; single-image only |
+| `llama4` | Multi-image support |
+
+## Google
+
+| Architecture | Notes |
+|---|---|
+| `gemma3` | — |
+| `gemma3n` | **Audio support** (image + audio inputs) |
+| `paligemma` | Single-image only |
+
+## Microsoft Phi
+
+| Architecture | Notes |
+|---|---|
+| `phi3_v` | Numbered image tokens (`<\|image_1\|>` format) |
+| `phi4_siglip` | Phi-4 Reasoning Vision with SigLIP2 NaFlex encoder |
+| `phi4mm` | Phi-4 Multimodal — **audio support** (image + audio + text) |
+
+## DeepSeek
+
+| Architecture | Notes |
+|---|---|
+| `deepseek_vl_v2` | — |
+| `deepseekocr` | OCR-specialized; uses `<\|grounding\|>` prompt tokens |
+| `deepseekocr_2` | Second-generation OCR model |
+
+## OCR-specialized
+
+Models purpose-built for document parsing, text extraction, and layout analysis.
+
+| Architecture | Notes |
+|---|---|
+| `dots_ocr` | `dots.ocr` / `dots.mocr` — layout JSON, table/formula extraction |
+| `glm_ocr` | GLM-based OCR |
+| `paddleocr_vl` | PaddleOCR vision-language model |
+
+## Other architectures
+
+<CardGroup cols={2}>
+  <Card title="idefics2" icon="image">
+    IDEFICS2 multi-image model. Video support.
+  </Card>
+  <Card title="idefics3" icon="images">
+    IDEFICS3 multi-image model. Video support.
+  </Card>
+  <Card title="internvl_chat" icon="message">
+    InternVL chat model.
+  </Card>
+  <Card title="kimi_vl" icon="sparkles">
+    Kimi VL from Moonshot AI.
+  </Card>
+  <Card title="minicpmo" icon="microphone">
+    MiniCPM-o omni model — image **and audio** support.
+  </Card>
+  <Card title="mistral3" icon="bolt">
+    Mistral 3 vision model.
+  </Card>
+  <Card title="mistral4" icon="bolt">
+    Mistral 4 vision model.
+  </Card>
+  <Card title="molmo" icon="eye">
+    Allen AI Molmo (prompt-only image format).
+  </Card>
+  <Card title="molmo2" icon="eye">
+    Molmo second generation.
+  </Card>
+  <Card title="molmo_point" icon="crosshairs">
+    MolmoPoint — pixel-precise pointing and grounding.
+  </Card>
+  <Card title="moondream3" icon="moon">
+    Moondream3 — 9.27B MoE with ~2B active params.
+  </Card>
+  <Card title="pixtral" icon="rectangle-history">
+    Mistral's Pixtral vision model.
+  </Card>
+  <Card title="smolvlm" icon="feather">
+    SmolVLM — compact vision-language model.
+  </Card>
+  <Card title="aya_vision" icon="globe">
+    Cohere Aya Vision; remapped from `cohere2_vision`.
+  </Card>
+  <Card title="jina_vlm" icon="magnifying-glass">
+    Jina VLM; remapped from `jvlm`.
+  </Card>
+  <Card title="florence2" icon="wand-magic-sparkles">
+    Florence-2 (prompt-only format).
+  </Card>
+  <Card title="hunyuan_vl" icon="h">
+    Tencent Hunyuan VL.
+  </Card>
+  <Card title="lfm2_vl" icon="layer-group">
+    LFM2-VL; remapped from `lfm2-vl`.
+  </Card>
+  <Card title="ernie4_5_moe_vl" icon="database">
+    Baidu ERNIE 4.5 MoE VL.
+  </Card>
+  <Card title="glm4v / glm4v_moe" icon="chart-network">
+    GLM-4V and its MoE variant.
+  </Card>
+  <Card title="sam3 / sam3_1" icon="crop-simple">
+    SAM3 and SAM3.1 visual models.
+  </Card>
+  <Card title="multi_modality" icon="layer-group">
+    Generic multi-modality architecture (single-image only).
+  </Card>
+</CardGroup>
+
+## Capability summary
+
+| Capability | Supported architectures |
+|---|---|
+| **Audio input** | `gemma3n`, `qwen3_omni_moe`, `minicpmo`, `phi4mm` |
+| **Video input** | `qwen2_vl`, `qwen2_5_vl`, `idefics3`, `llava` |
+| **Multi-image** | All except `llava_next`, `llava-qwen2`, `bunny-llama`, `paligemma`, `multi_modality`, `mllama` |
+| **Fine-tuning (LoRA/QLoRA)** | All except `gemma3n`, `qwen3_omni_moe` |
+| **Thinking/reasoning budget** | `qwen3_5`, `qwen3_5_moe`, and any model that emits `<think>` tokens |
+| **Pointing/grounding** | `molmo_point`, `deepseekocr`, `deepseekocr_2` |
+
+## Finding pre-quantized models
+
+The `mlx-community` organization on Hugging Face hosts quantized versions of most supported models. Pass the repo ID directly to any MLX-VLM command:
+
+```bash
+mlx_vlm.generate \
+  --model mlx-community/Qwen2-VL-2B-Instruct-4bit \
+  --prompt "Describe this image." \
+  --image path/to/image.jpg
+```
+
+If a model is not yet available in `mlx-community`, you can convert it yourself using `mlx_vlm.convert`. See [model conversion](/advanced/model-conversion) for details.

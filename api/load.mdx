@@ -1,0 +1,278 @@
+---
+title: "load()"
+description: "Load a vision-language model and its processor from a local path or Hugging Face repository."
+---
+
+## `load()`
+
+Load a model and processor from a local directory or Hugging Face Hub repo. Downloads the model automatically if it is not already cached locally.
+
+```python
+from mlx_vlm import load
+
+model, processor = load(path_or_hf_repo)
+```
+
+### Signature
+
+```python
+def load(
+    path_or_hf_repo: str,
+    adapter_path: Optional[str] = None,
+    lazy: bool = False,
+    revision: Optional[str] = None,
+    **kwargs,
+) -> Tuple[nn.Module, ProcessorMixin]:
+```
+
+### Parameters
+
+<ParamField path="path_or_hf_repo" type="str" required>
+  Local directory path or Hugging Face repository ID (e.g. `"mlx-community/Qwen2-VL-2B-Instruct-4bit"`).
+</ParamField>
+
+<ParamField path="adapter_path" type="str" default="None">
+  Path to LoRA adapter weights. When provided, LoRA layers are applied on top of the base model.
+</ParamField>
+
+<ParamField path="lazy" type="bool" default="False">
+  When `False`, all model parameters are evaluated (loaded into memory) before the function returns. When `True`, parameters are loaded on first use. Set to `True` for large models when you want to defer memory allocation.
+</ParamField>
+
+<ParamField path="revision" type="str" default="None">
+  A Hugging Face revision identifier: a branch name, tag, or commit hash. Defaults to `main`.
+</ParamField>
+
+<ParamField path="quantize_activations" type="bool" default="False">
+  Convert `QuantizedLinear` layers to `QQLinear` layers for activation quantization. Required when running `mxfp8` or `nvfp4` quantized models on NVIDIA CUDA. Has no effect on Apple Silicon (Metal).
+</ParamField>
+
+<ParamField path="force_download" type="bool" default="False">
+  Force re-download from Hugging Face Hub even if the model is already cached.
+</ParamField>
+
+<ParamField path="trust_remote_code" type="bool" default="False">
+  Allow execution of custom model code from the repository. Required for some models that ship non-standard architectures.
+</ParamField>
+
+### Returns
+
+A tuple of `(model, processor)`:
+
+<ResponseField name="model" type="nn.Module">
+  The loaded MLX model, ready for inference.
+</ResponseField>
+
+<ResponseField name="processor" type="ProcessorMixin">
+  The model's processor (tokenizer + image processor). Includes a `detokenizer` attribute added by MLX-VLM for streaming decoding.
+</ResponseField>
+
+### Raises
+
+- `FileNotFoundError` — Config file or `.safetensors` weight files not found at the given path.
+- `ValueError` — Model class or model args class cannot be found or instantiated.
+
+---
+
+### Examples
+
+<CodeGroup>
+
+```python Basic load
+from mlx_vlm import load
+
+model, processor = load("mlx-community/Qwen2-VL-2B-Instruct-4bit")
+```
+
+```python Load with LoRA adapter
+from mlx_vlm import load
+
+model, processor = load(
+    "mlx-community/Qwen2-VL-2B-Instruct-4bit",
+    adapter_path="./adapters/my-lora-adapter",
+)
+```
+
+```python Load with activation quantization (CUDA)
+from mlx_vlm import load
+
+# Required for mxfp8 / nvfp4 quantized models on NVIDIA GPUs
+model, processor = load(
+    "path/to/mxfp8-quantized-model",
+    quantize_activations=True,
+)
+```
+
+</CodeGroup>
+
+<Note>
+  `quantize_activations=True` is only needed for models quantized with `mxfp8` or `nvfp4` modes when running on CUDA. On Apple Silicon (Metal), those models work without the flag.
+</Note>
+
+---
+
+## `load_config()`
+
+Load the model configuration from a local directory or Hugging Face repo.
+
+### Signature
+
+```python
+def load_config(
+    model_path: Union[str, Path],
+    **kwargs,
+) -> dict:
+```
+
+### Parameters
+
+<ParamField path="model_path" type="str | Path" required>
+  Local path to a model directory or a Hugging Face repository ID. If a string is passed that is not a local path, the model is first downloaded.
+</ParamField>
+
+### Returns
+
+<ResponseField name="config" type="dict">
+  The parsed `config.json` for the model, with any `eos_token_id` overrides from `generation_config.json` applied.
+</ResponseField>
+
+### Example
+
+```python
+from mlx_vlm.utils import load_config
+
+config = load_config("mlx-community/Qwen2-VL-2B-Instruct-4bit")
+print(config["model_type"])  # qwen2_vl
+```
+
+---
+
+## `prepare_inputs()`
+
+Tokenize prompts and preprocess images/audio into model-ready tensors.
+
+### Signature
+
+```python
+def prepare_inputs(
+    processor,
+    images=None,
+    audio=None,
+    prompts=None,
+    image_token_index=None,
+    resize_shape=None,
+    add_special_tokens=False,
+    padding=True,
+    padding_side="left",
+    pad_to_uniform_size=False,
+    return_tensors="mlx",
+    **kwargs,
+) -> dict:
+```
+
+### Parameters
+
+<ParamField path="processor" type="ProcessorMixin" required>
+  The model processor returned by `load()`.
+</ParamField>
+
+<ParamField path="images" type="list | None" default="None">
+  A list of image paths, URLs, or `PIL.Image.Image` objects.
+</ParamField>
+
+<ParamField path="audio" type="list | None" default="None">
+  A list of audio file paths or URLs.
+</ParamField>
+
+<ParamField path="prompts" type="str | list[str] | None" default="None">
+  The formatted prompt string or list of prompt strings.
+</ParamField>
+
+<ParamField path="image_token_index" type="int | None" default="None">
+  Token index used to mark image positions in the input IDs. Read from `model.config.image_token_index`.
+</ParamField>
+
+<ParamField path="resize_shape" type="tuple[int, int] | None" default="None">
+  Resize all images to `(height, width)` before processing.
+</ParamField>
+
+<ParamField path="add_special_tokens" type="bool" default="False">
+  Pass `add_special_tokens` to the tokenizer.
+</ParamField>
+
+<ParamField path="padding" type="bool" default="True">
+  Pad tokenized inputs to the same length when processing a batch.
+</ParamField>
+
+<ParamField path="padding_side" type="str" default='"left"'>
+  Side to apply padding (`"left"` or `"right"`). Left padding is standard for causal generation.
+</ParamField>
+
+<ParamField path="pad_to_uniform_size" type="bool" default="False">
+  When `True`, resize all images to a uniform size derived from the image processor configuration. Used for batched image inputs.
+</ParamField>
+
+<ParamField path="return_tensors" type="str" default='"mlx"'>
+  Tensor format to return. Always `"mlx"` for MLX arrays.
+</ParamField>
+
+### Returns
+
+A dictionary containing:
+
+<ResponseField name="input_ids" type="mx.array">
+  Token IDs of shape `(batch, seq_len)`.
+</ResponseField>
+
+<ResponseField name="attention_mask" type="mx.array">
+  Attention mask of shape `(batch, seq_len)`.
+</ResponseField>
+
+<ResponseField name="pixel_values" type="mx.array | None">
+  Preprocessed image pixels (present when images are provided).
+</ResponseField>
+
+---
+
+## `process_image()`
+
+Load and optionally resize a single image.
+
+### Signature
+
+```python
+def process_image(
+    img: Union[str, PIL.Image.Image],
+    resize_shape: Optional[Tuple[int, int]],
+    image_processor,
+) -> PIL.Image.Image:
+```
+
+### Parameters
+
+<ParamField path="img" type="str | PIL.Image.Image" required>
+  An image URL, local file path, or a `PIL.Image.Image` object.
+</ParamField>
+
+<ParamField path="resize_shape" type="tuple[int, int] | None" required>
+  Target `(max_width, max_height)` to resize the image to. Pass `None` to skip resizing.
+</ParamField>
+
+<ParamField path="image_processor" type="BaseImageProcessor | None" required>
+  The model's image processor. When a custom `BaseImageProcessor` is provided, resizing is handled by that processor instead.
+</ParamField>
+
+### Returns
+
+<ResponseField name="img" type="PIL.Image.Image">
+  The loaded, RGB-converted, and optionally resized image.
+</ResponseField>
+
+### Example
+
+```python
+from mlx_vlm.utils import process_image
+
+img = process_image("http://images.cocodataset.org/val2017/000000039769.jpg", None, None)
+print(img.size)  # (640, 480)
+```

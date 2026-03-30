@@ -1,97 +1,84 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "MLX-VLM"
+description: "Run and fine-tune Vision Language Models on your Mac using Apple's MLX framework. Supports images, audio, video, and 50+ model architectures."
 ---
 
-## Setting up
+MLX-VLM brings state-of-the-art Vision Language Models (VLMs) to your Mac. Built on Apple's [MLX](https://github.com/ml-explore/mlx) framework, it delivers fast, efficient inference on Apple Silicon — no cloud required.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install MLX-VLM with pip and get your environment ready
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Run your first VLM inference in under 5 minutes
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Python API" icon="python" href="/inference/python-api">
+    Integrate VLM inference directly into your Python code
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="REST API Server" icon="server" href="/inference/server">
+    Serve models via an OpenAI-compatible HTTP API
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What you can do
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="CLI Inference" icon="terminal" href="/inference/cli">
+    Generate text from images, audio, and video from the command line
+  </Card>
+  <Card title="Multi-image analysis" icon="images" href="/inference/multi-image">
+    Analyze multiple images simultaneously in one prompt
+  </Card>
+  <Card title="Fine-tune with LoRA" icon="sliders" href="/fine-tuning/lora">
+    Adapt models to your task using LoRA and QLoRA on your own data
+  </Card>
+  <Card title="Model conversion" icon="arrows-rotate" href="/advanced/model-conversion">
+    Convert and quantize Hugging Face models for MLX
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Get started in 3 steps
 
-## Need inspiration?
+<Steps>
+  <Step title="Install the package">
+    ```bash
+    pip install -U mlx-vlm
+    ```
+  </Step>
+  <Step title="Run inference from the CLI">
+    ```bash
+    mlx_vlm.generate \
+      --model mlx-community/Qwen2-VL-2B-Instruct-4bit \
+      --max-tokens 200 \
+      --prompt "Describe this image." \
+      --image http://images.cocodataset.org/val2017/000000039769.jpg
+    ```
+  </Step>
+  <Step title="Or use the Python API">
+    ```python
+    from mlx_vlm import load, generate
+    from mlx_vlm.prompt_utils import apply_chat_template
+    from mlx_vlm.utils import load_config
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+    model, processor = load("mlx-community/Qwen2-VL-2B-Instruct-4bit")
+    config = load_config("mlx-community/Qwen2-VL-2B-Instruct-4bit")
+
+    prompt = apply_chat_template(processor, config, "Describe this image.", num_images=1)
+    output = generate(model, processor, prompt, image=["image.jpg"])
+    print(output.text)
+    ```
+  </Step>
+</Steps>
+
+## Key features
+
+- **50+ model architectures** — Qwen2/3 VL, LLaVA, Gemma 3, Phi-4, DeepSeek, Mllama, and more
+- **Omni model support** — images, audio, and video inputs in a single model
+- **OpenAI-compatible server** — drop-in replacement for OpenAI API calls with streaming
+- **LoRA & QLoRA fine-tuning** — train on your own data directly on Apple Silicon
+- **Model quantization** — convert Hugging Face models to 4-bit, 8-bit, and mixed-precision formats
+- **Thinking model support** — configurable token budgets for reasoning models
+
+<Tip>
+  MLX-VLM downloads models from [Hugging Face Hub](https://huggingface.co/mlx-community) automatically on first use. Pre-quantized models in the `mlx-community` organization are ready to use with no conversion needed.
+</Tip>

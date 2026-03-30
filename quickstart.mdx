@@ -1,80 +1,119 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Run your first Vision Language Model inference on Mac in minutes using the CLI or Python API."
 ---
 
-## Get started in three steps
+This guide takes you from a fresh install to a working inference in four steps.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Install MLX-VLM">
+    Install the package from PyPI:
 
-### Step 1: Set up your local environment
+    ```bash
+    pip install -U mlx-vlm
+    ```
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    This pulls in all required dependencies. See the [installation guide](/installation) for extras and source install instructions.
+  </Step>
 
-### Step 2: Deploy your changes
+  <Step title="Run text generation from the CLI">
+    Use `mlx_vlm.generate` to send a text prompt to a model. The first run downloads the model from Hugging Face automatically.
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    ```bash
+    mlx_vlm.generate \
+      --model mlx-community/Qwen2-VL-2B-Instruct-4bit \
+      --max-tokens 100 \
+      --prompt "Hello, how are you?"
+    ```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    The model is cached locally after the first download, so subsequent runs start immediately.
+  </Step>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Generate text from an image">
+    Pass an image URL or local file path with `--image`:
 
-### Step 3: Go live
+    ```bash
+    mlx_vlm.generate \
+      --model mlx-community/Qwen2-VL-2B-Instruct-4bit \
+      --max-tokens 100 \
+      --temperature 0.0 \
+      --image http://images.cocodataset.org/val2017/000000039769.jpg
+    ```
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    The model receives the image and generates a description. You can also pass a local path:
+
+    ```bash
+    mlx_vlm.generate \
+      --model mlx-community/Qwen2-VL-2B-Instruct-4bit \
+      --max-tokens 100 \
+      --prompt "What objects are in this image?" \
+      --image /path/to/image.jpg
+    ```
+
+    <Info>
+      To analyze multiple images in one prompt, pass `--image` multiple times: `--image image1.jpg --image image2.jpg`
+    </Info>
+  </Step>
+
+  <Step title="Use the Python API">
+    For scripting and application integration, use the Python API directly:
+
+    ```python
+    from mlx_vlm import load, generate
+    from mlx_vlm.prompt_utils import apply_chat_template
+    from mlx_vlm.utils import load_config
+
+    # Load the model and processor
+    model_path = "mlx-community/Qwen2-VL-2B-Instruct-4bit"
+    model, processor = load(model_path)
+    config = load_config(model_path)
+
+    # Prepare the image and prompt
+    image = ["http://images.cocodataset.org/val2017/000000039769.jpg"]
+    prompt = "Describe this image."
+
+    # Apply the model's chat template
+    formatted_prompt = apply_chat_template(
+        processor, config, prompt, num_images=len(image)
+    )
+
+    # Generate and print output
+    output = generate(model, processor, formatted_prompt, image, verbose=False)
+    print(output.text)
+    ```
+
+    `load` downloads and caches the model on first call. `apply_chat_template` formats the prompt correctly for the model's expected input structure. `generate` returns a `GenerationResult` object; access the text via `.text`.
+  </Step>
+</Steps>
+
+## Try the chat UI
+
+If you installed the `[ui]` extra, launch an interactive Gradio chat interface:
+
+```bash
+pip install -U "mlx-vlm[ui]"
+mlx_vlm.chat_ui --model mlx-community/Qwen2-VL-2B-Instruct-4bit
+```
+
+Open the URL printed to your terminal (typically `http://127.0.0.1:7860`) to chat with the model in your browser, including image uploads.
+
+<Tip>
+  The chat UI is the fastest way to explore a model's capabilities interactively without writing any code.
+</Tip>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="CLI reference" icon="terminal" href="/inference/cli">
+    All flags for `mlx_vlm.generate`, video generation, and thinking budget options
+  </Card>
+  <Card title="Python API" icon="python" href="/inference/python-api">
+    Full reference for `load`, `generate`, `stream_generate`, and `batch_generate`
+  </Card>
+  <Card title="REST server" icon="server" href="/inference/server">
+    Serve models via an OpenAI-compatible HTTP API with streaming
+  </Card>
+  <Card title="Fine-tuning" icon="sliders" href="/fine-tuning/overview">
+    Adapt models to your data using LoRA and QLoRA on Apple Silicon
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

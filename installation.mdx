@@ -1,0 +1,116 @@
+---
+title: "Installation"
+description: "Install MLX-VLM on your Mac with pip. Requires Python 3.10+ and macOS with Apple Silicon for best performance."
+---
+
+## Requirements
+
+- **Python** 3.10 or later
+- **macOS with Apple Silicon** (M1 / M2 / M3 / M4) for native MLX acceleration
+- **pip** (included with Python)
+
+<Note>
+  MLX-VLM runs on Intel Macs and Linux via the `mlx-cpu` backend, and on NVIDIA GPUs via the `mlx-cuda` backend. Performance and feature coverage are best on Apple Silicon.
+</Note>
+
+## Install
+
+<Tabs>
+  <Tab title="pip (recommended)">
+    <Steps>
+      <Step title="Install the package">
+        Run the following command to install MLX-VLM from PyPI:
+
+        ```bash
+        pip install -U mlx-vlm
+        ```
+
+        This installs the core library along with all required dependencies: `mlx`, `transformers`, `mlx-lm`, `Pillow`, `fastapi`, `opencv-python`, and more.
+      </Step>
+      <Step title="Verify the install">
+        Check that the CLI entry points are available:
+
+        ```bash
+        mlx_vlm.generate --help
+        ```
+
+        You should see the list of available flags printed to your terminal.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="From source">
+    <Steps>
+      <Step title="Clone the repository">
+        ```bash
+        git clone https://github.com/Blaizzy/mlx-vlm.git
+        cd mlx-vlm
+        ```
+      </Step>
+      <Step title="Install in editable mode">
+        ```bash
+        pip install -e .
+        ```
+
+        Editable mode means changes to the source files take effect immediately without reinstalling.
+      </Step>
+      <Step title="Verify the install">
+        ```bash
+        mlx_vlm.generate --help
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Optional extras
+
+Install extras alongside the base package using the bracket syntax:
+
+```bash
+pip install -U "mlx-vlm[ui]"        # Gradio chat UI
+pip install -U "mlx-vlm[cuda]"      # NVIDIA GPU support via MLX CUDA
+pip install -U "mlx-vlm[cpu]"       # CPU-only backend (no Metal/CUDA)
+```
+
+| Extra | Package added | When to use |
+|---|---|---|
+| `ui` | `gradio>=5.19.0` | You want the built-in `mlx_vlm.chat_ui` web interface |
+| `cuda` | `mlx-cuda` | You are running on a machine with an NVIDIA GPU |
+| `cpu` | `mlx-cpu` | You need a pure-CPU fallback (Intel Mac, Linux without GPU) |
+
+<Warning>
+  The `cuda` and `cpu` extras replace the default Metal-accelerated `mlx` backend. Do not install both `cuda` and `cpu` in the same environment.
+</Warning>
+
+## MLX CUDA support
+
+MLX-VLM can run on NVIDIA GPUs through the experimental [MLX CUDA](https://github.com/ml-explore/mlx-cuda) backend.
+
+```bash
+pip install -U "mlx-vlm[cuda]"
+```
+
+Models quantized with `mxfp8` or `nvfp4` modes require activation quantization when running on CUDA. Pass the `-qa` flag to `mlx_vlm.generate`, or set `quantize_activations=True` in the Python API:
+
+```bash
+mlx_vlm.generate \
+  --model /path/to/mxfp8-model \
+  --prompt "Describe this image." \
+  --image /path/to/image.jpg \
+  -qa
+```
+
+<Info>
+  On Apple Silicon the `-qa` flag is not required — Metal-backed MLX handles `mxfp8` and `nvfp4` models natively.
+</Info>
+
+## Installed CLI commands
+
+After installation the following commands are available on your `PATH`:
+
+| Command | Description |
+|---|---|
+| `mlx_vlm.generate` | Run inference from the command line |
+| `mlx_vlm.chat_ui` | Launch the Gradio chat interface (`[ui]` extra required) |
+| `mlx_vlm.server` | Start the FastAPI REST server |
+| `mlx_vlm.convert` | Convert and quantize Hugging Face models to MLX format |

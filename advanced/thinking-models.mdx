@@ -1,0 +1,115 @@
+---
+title: "Thinking models"
+description: "Use chain-of-thought reasoning models with MLX-VLM, including token budget control."
+keywords: ["thinking models", "reasoning", "chain-of-thought", "thinking budget", "Qwen3.5", "enable-thinking"]
+---
+
+Some vision-language models generate a chain-of-thought reasoning trace before producing their final answer. This internal reasoning — called the "thinking block" — is delimited by special tokens (e.g. `<think>` and `</think>`). The model works through the problem step by step inside the block, then emits its answer after the closing token.
+
+MLX-VLM exposes flags to activate thinking mode and to limit how many tokens the model is allowed to spend reasoning. This is useful for controlling latency and cost when you don't need an exhaustive reasoning trace.
+
+## Flags
+
+| Flag | Description |
+|------|-------------|
+| `--enable-thinking` | Activate thinking mode in the chat template |
+| `--thinking-budget` | Maximum tokens allowed inside the thinking block |
+| `--thinking-start-token` | Token that opens the thinking block (default: `<think>`) |
+| `--thinking-end-token` | Token that closes the thinking block (default: `</think>`) |
+
+## How the budget works
+
+When `--thinking-budget N` is set, MLX-VLM counts tokens generated after `--thinking-start-token`. Once the model has generated `N` tokens inside the thinking block, it is forced to emit `\n</think>` (or whatever `--thinking-end-token` is set to) and then continues with the answer.
+
+If `--enable-thinking` is passed but the model's chat template does not natively support a thinking mode, the budget is still enforced — but only if the model happens to generate the start token on its own.
+
+<Info>
+  Not all models support `--enable-thinking`. It instructs the chat template to activate thinking mode. If the template doesn't have a thinking mode, the flag has no effect on the template itself, but budget enforcement still applies if the model self-generates the start token.
+</Info>
+
+## CLI example
+
+```bash
+mlx_vlm.generate \
+  --model mlx-community/Qwen3.5-2B-4bit \
+  --enable-thinking \
+  --thinking-budget 50 \
+  --thinking-start-token "<think>" \
+  --thinking-end-token "</think>" \
+  --prompt "Solve 2+2"
+```
+
+In this example, the model is allowed up to 50 tokens of reasoning before being forced to close the thinking block and provide its answer.
+
+## Adjusting the budget
+
+<Tabs>
+  <Tab title="Short budget (fast)">
+    A small budget keeps latency low. Use this when you need a quick answer and the problem is straightforward.
+
+    ```bash
+    mlx_vlm.generate \
+      --model mlx-community/Qwen3.5-2B-4bit \
+      --enable-thinking \
+      --thinking-budget 32 \
+      --prompt "What is the capital of France?"
+    ```
+  </Tab>
+  <Tab title="Large budget (thorough)">
+    A larger budget allows the model to reason through complex problems more fully.
+
+    ```bash
+    mlx_vlm.generate \
+      --model mlx-community/Qwen3.5-2B-4bit \
+      --enable-thinking \
+      --thinking-budget 512 \
+      --prompt "Explain the tradeoffs between LoRA and QLoRA fine-tuning."
+    ```
+  </Tab>
+  <Tab title="No budget (unlimited)">
+    Omitting `--thinking-budget` lets the model reason for as long as it naturally needs to. This can produce the most thorough answers but may increase latency significantly.
+
+    ```bash
+    mlx_vlm.generate \
+      --model mlx-community/Qwen3.5-2B-4bit \
+      --enable-thinking \
+      --prompt "Solve this step by step: if a train travels at 80 km/h for 2.5 hours, how far does it go?"
+    ```
+  </Tab>
+</Tabs>
+
+## Custom thinking tokens
+
+Some models use different tokens to delimit the thinking block. You can override the defaults:
+
+```bash
+mlx_vlm.generate \
+  --model /path/to/custom-reasoning-model \
+  --enable-thinking \
+  --thinking-budget 100 \
+  --thinking-start-token "<reasoning>" \
+  --thinking-end-token "</reasoning>" \
+  --prompt "What is shown in this image?" \
+  --image /path/to/image.jpg
+```
+
+<Warning>
+  Make sure `--thinking-start-token` and `--thinking-end-token` match the tokens the model actually uses. If they don't match, budget enforcement won't trigger and `--enable-thinking` may produce unexpected output.
+</Warning>
+
+## Supported models
+
+Thinking mode has been tested with the following models:
+
+<CardGroup cols={2}>
+  <Card title="Qwen3.5" icon="brain">
+    Pass `--enable-thinking` to activate the thinking mode in Qwen3.5's chat template. Use `<think>` / `</think>` (the defaults).
+  </Card>
+  <Card title="Phi-4 Reasoning Vision" icon="eye">
+    Phi-4 Reasoning Vision supports chain-of-thought reasoning for visual tasks. See the [model-specific guide](https://github.com/Blaizzy/mlx-vlm/blob/main/mlx_vlm/models/phi4_siglip/README.md) for prompt formats.
+  </Card>
+</CardGroup>
+
+<Note>
+  Other models may generate thinking blocks on their own without needing `--enable-thinking`. For those models, `--thinking-budget` still applies as long as the model emits the start token.
+</Note>

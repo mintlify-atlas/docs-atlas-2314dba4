@@ -1,0 +1,264 @@
+---
+title: "REST API server"
+description: "Serve MLX-VLM models over HTTP with an OpenAI-compatible API using mlx_vlm.server."
+---
+
+`mlx_vlm.server` starts a FastAPI server that exposes an OpenAI-compatible chat completions API. Any client that works with the OpenAI API format can send requests to it.
+
+---
+
+## Starting the server
+
+<Steps>
+  <Step title="Start with default settings">
+    ```bash
+    mlx_vlm.server --port 8080
+    ```
+    The server starts without loading any model. The first request that includes a `model` field triggers a download and load automatically.
+  </Step>
+
+  <Step title="Preload a model at startup">
+    Pass `--model` to load a specific model before any requests arrive:
+
+    ```bash
+    mlx_vlm.server --model mlx-community/Qwen2-VL-2B-Instruct-4bit --port 8080
+    ```
+  </Step>
+
+  <Step title="Use an adapter">
+    Combine `--model` with `--adapter-path` to load LoRA weights alongside the base model:
+
+    ```bash
+    mlx_vlm.server \
+      --model mlx-community/Qwen2-VL-2B-Instruct-4bit \
+      --adapter-path ./my-lora-adapter \
+      --port 8080
+    ```
+  </Step>
+</Steps>
+
+---
+
+## Server flags
+
+| Flag | Type | Default | Description |
+|---|---|---|---|
+| `--model` | string | `None` | Hugging Face repo ID or local path to preload at startup |
+| `--adapter-path` | string | `None` | Path to LoRA adapter weights for the preloaded model |
+| `--host` | string | `0.0.0.0` | Host address to bind the server to |
+| `--port` | int | `8080` | Port number to listen on |
+| `--trust-remote-code` | flag | `False` | Trust remote code when loading models from Hugging Face Hub |
+| `--prefill-step-size` | int | `2048` | Tokens processed per prefill chunk; lower values reduce peak memory |
+| `--kv-bits` | int | `0` (disabled) | Quantize the KV cache to this many bits (e.g. `4` or `8`) |
+| `--kv-group-size` | int | `64` | Group size for KV cache quantization |
+| `--max-kv-size` | int | `0` (disabled) | Maximum KV cache size in tokens |
+| `--quantized-kv-start` | int | `5000` | Token index at which KV cache quantization starts |
+
+### Trust remote code via environment variable
+
+```bash
+MLX_TRUST_REMOTE_CODE=true mlx_vlm.server --port 8080
+```
+
+---
+
+## Endpoints
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/models` | List models available in the local Hugging Face cache |
+| `GET` | `/v1/models` | Same as `/models` (OpenAI-compatible path) |
+| `POST` | `/chat/completions` | Chat-style generation with text, image, and audio support |
+| `POST` | `/v1/chat/completions` | Same as `/chat/completions` (OpenAI-compatible path) |
+| `POST` | `/responses` | OpenAI Responses API-compatible endpoint |
+| `POST` | `/v1/responses` | Same as `/responses` (OpenAI-compatible path) |
+| `GET` | `/health` | Check whether the server is running |
+| `POST` | `/unload` | Unload the current model from memory |
+
+The server caches one model at a time. When a request arrives for a different model, the current model is evicted from memory and the new one is loaded.
+
+---
+
+## Request parameters
+
+<ParamField path="body.model" type="string" required>
+  The model to use for this request. Accepts a Hugging Face repo ID or a local path. If the model is not already loaded, the server loads it on demand.
+</ParamField>
+
+<ParamField path="body.messages" type="array" required>
+  The conversation history in OpenAI message format. Each message has a `role` (`system`, `user`, or `assistant`) and `content`. Content may be a plain string or an array of typed objects for multi-modal inputs.
+</ParamField>
+
+<ParamField path="body.max_tokens" type="integer" default="None">
+  Maximum number of tokens to generate.
+</ParamField>
+
+<ParamField path="body.temperature" type="float" default="0.0">
+  Sampling temperature. `0` uses greedy decoding.
+</ParamField>
+
+<ParamField path="body.top_p" type="float" default="1.0">
+  Nucleus sampling threshold.
+</ParamField>
+
+<ParamField path="body.top_k" type="integer" default="0">
+  Top-k sampling cutoff. `0` disables top-k filtering.
+</ParamField>
+
+<ParamField path="body.min_p" type="float" default="0.0">
+  Minimum token probability relative to the highest-probability token.
+</ParamField>
+
+<ParamField path="body.repetition_penalty" type="float" default="None">
+  Penalty applied to repeated tokens. Values above `1.0` discourage repetition.
+</ParamField>
+
+<ParamField path="body.stream" type="boolean" default="false">
+  When `true`, the server streams tokens using server-sent events (SSE) as they are generated.
+</ParamField>
+
+---
+
+## curl examples
+
+<CodeGroup>
+
+```bash List models
+curl "http://localhost:8080/models"
+```
+
+```bash Text request
+curl -X POST "http://localhost:8080/chat/completions" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "mlx-community/Qwen2-VL-2B-Instruct-4bit",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Hello, how are you?"
+      }
+    ],
+    "stream": true,
+    "max_tokens": 100
+  }'
+```
+
+```bash Image request
+curl -X POST "http://localhost:8080/chat/completions" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "mlx-community/Qwen2.5-VL-32B-Instruct-8bit",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a helpful assistant."
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "What does this energy demand chart show?"
+          },
+          {
+            "type": "input_image",
+            "image_url": "/path/to/renewables_california.png"
+          }
+        ]
+      }
+    ],
+    "stream": true,
+    "max_tokens": 1000
+  }'
+```
+
+```bash Audio request
+curl -X POST "http://localhost:8080/chat/completions" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "mlx-community/gemma-3n-E2B-it-4bit",
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          { "type": "text", "text": "Describe what you hear in these audio files" },
+          { "type": "input_audio", "input_audio": { "data": "/path/to/audio1.wav", "format": "wav" } },
+          { "type": "input_audio", "input_audio": { "data": "https://example.com/audio2.mp3", "format": "mp3" } }
+        ]
+      }
+    ],
+    "stream": true,
+    "max_tokens": 500
+  }'
+```
+
+```bash Multi-modal (image + audio)
+curl -X POST "http://localhost:8080/chat/completions" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "mlx-community/gemma-3n-E2B-it-4bit",
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          { "type": "input_image", "image_url": "/path/to/image.jpg" },
+          { "type": "input_audio", "input_audio": { "data": "/path/to/audio.wav", "format": "wav" } }
+        ]
+      }
+    ],
+    "max_tokens": 100
+  }'
+```
+
+```bash Responses endpoint
+curl -X POST "http://localhost:8080/responses" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "mlx-community/Qwen2-VL-2B-Instruct-4bit",
+    "input": [
+      {
+        "role": "user",
+        "content": [
+          { "type": "input_text", "text": "What is in this image?" },
+          { "type": "input_image", "image_url": "/path/to/image.jpg" }
+        ]
+      }
+    ],
+    "max_output_tokens": 100
+  }'
+```
+
+```bash Health check
+curl "http://localhost:8080/health"
+```
+
+```bash Unload model
+curl -X POST "http://localhost:8080/unload"
+```
+
+</CodeGroup>
+
+---
+
+## OpenAI compatibility
+
+The `/v1/chat/completions` endpoint follows the OpenAI Chat Completions API format. You can point any OpenAI-compatible client at `http://localhost:8080` by setting the base URL:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:8080/v1", api_key="not-needed")
+
+response = client.chat.completions.create(
+    model="mlx-community/Qwen2-VL-2B-Instruct-4bit",
+    messages=[{"role": "user", "content": "What is 2 + 2?"}],
+    max_tokens=50,
+)
+print(response.choices[0].message.content)
+```
+
+Streaming is supported via the standard `stream=True` parameter. The server sends tokens as server-sent events (SSE) using the `text/event-stream` content type.
+
+<Warning>
+  The server loads one model at a time. If you send requests for multiple different models concurrently, each model swap unloads the previous one, which incurs download and initialization time.
+</Warning>

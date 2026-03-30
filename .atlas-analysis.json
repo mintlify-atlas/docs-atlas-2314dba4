@@ -1,0 +1,107 @@
+{
+  "projectType": "ai-ml",
+  "projectName": "MLX-VLM",
+  "projectDescription": "A Python package for inference and fine-tuning of Vision Language Models (VLMs) and Omni Models on Apple Silicon Macs using the MLX framework.",
+  "theme": "palm",
+  "primaryColor": "#7C3AED",
+  "lightColor": "#EDE9FE",
+  "darkColor": "#4C1D95",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Inference",
+            "pages": [
+              "inference/cli",
+              "inference/python-api",
+              "inference/server",
+              "inference/multi-image",
+              "inference/video"
+            ]
+          },
+          {
+            "group": "Fine-Tuning",
+            "pages": [
+              "fine-tuning/overview",
+              "fine-tuning/lora",
+              "fine-tuning/dataset-preparation"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/quantization",
+              "advanced/model-conversion",
+              "advanced/thinking-models"
+            ]
+          },
+          {
+            "group": "Models",
+            "pages": [
+              "models/supported-models",
+              "models/model-specific-guides"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Python API",
+            "pages": [
+              "api/load",
+              "api/generate",
+              "api/prompt-utils",
+              "api/convert"
+            ]
+          },
+          {
+            "group": "REST API",
+            "pages": [
+              "api/server-endpoints"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Inference for Vision Language Models (VLMs) on Apple Silicon via MLX",
+    "Support for 50+ model architectures including Qwen, LLaVA, Gemma, Phi, DeepSeek, and more",
+    "Omni model support: images, audio, and video inputs",
+    "OpenAI-compatible REST API server with streaming",
+    "LoRA and QLoRA fine-tuning on custom datasets",
+    "Model quantization and conversion utilities",
+    "Thinking/reasoning model support with configurable token budgets",
+    "Multi-image and video understanding",
+    "Gradio-based chat UI"
+  ],
+  "publicApiSurface": [
+    "load(model_path, quantize_activations=False) -> (model, processor)",
+    "generate(model, processor, prompt, image=None, audio=None, verbose=True, **kwargs) -> str",
+    "stream_generate(model, processor, prompt, image=None, **kwargs) -> Generator",
+    "batch_generate(model, processor, prompts, images=None, **kwargs) -> List[str]",
+    "apply_chat_template(processor, config, prompt, num_images=0, num_audios=0) -> str",
+    "convert(model_path, quantize=False, q_bits=4, ...) -> None",
+    "mlx_vlm.generate (CLI command)",
+    "mlx_vlm.chat_ui (CLI command)",
+    "mlx_vlm.server (CLI command)",
+    "mlx_vlm.convert (CLI command)",
+    "GET /models — List locally cached models",
+    "POST /v1/chat/completions — OpenAI-compatible chat endpoint",
+    "POST /v1/responses — OpenAI-compatible responses endpoint",
+    "GET /health — Server health check",
+    "POST /unload — Unload current model from memory"
+  ]
+}
